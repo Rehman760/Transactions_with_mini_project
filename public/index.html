@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB Transactions Lab - Todo App</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>📝 MongoDB Transactions Lab</h1>
+                <p class="subtitle">Interactive Todo Application with ACID Transactions</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Left Sidebar - Lists -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h3>My Lists</h3>
+                    <button class="btn-add" id="addListBtn" title="Add new list">+</button>
+                </div>
+
+                <div class="lists-container">
+                    <div class="list-item active" data-list-id="all">
+                        <span class="list-name">All Tasks</span>
+                        <span class="list-count">0</span>
+                    </div>
+                    <div class="list-item" data-list-id="work">
+                        <span class="list-name">Work Tasks</span>
+                        <span class="list-count">0</span>
+                    </div>
+                    <div class="list-item" data-list-id="personal">
+                        <span class="list-name">Personal</span>
+                        <span class="list-count">0</span>
+                    </div>
+                    <div class="list-item" data-list-id="shopping">
+                        <span class="list-name">Shopping</span>
+                        <span class="list-count">0</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Area -->
+            <div class="main-area">
+                <!-- User Info Card -->
+                <div class="user-info-card">
+                    <div class="user-info">
+                        <h2 id="userName">Alice Johnson</h2>
+                        <p id="userEmail">alice@example.com</p>
+                    </div>
+                    <div class="user-stats">
+                        <div class="stat">
+                            <span class="stat-value" id="creditsBalance">1000</span>
+                            <span class="stat-label">Credits</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="completedCount">0</span>
+                            <span class="stat-label">Completed</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="totalCount">0</span>
+                            <span class="stat-label">Total Todos</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Todo Section -->
+                <div class="add-todo-section">
+                    <form id="addTodoForm" class="todo-form">
+                        <div class="form-group">
+                            <input type="text" id="todoTitle" placeholder="Add a new task..." required
+                                class="todo-input">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <input type="text" id="todoDescription" placeholder="Description (optional)"
+                                    class="todo-input">
+                            </div>
+
+                            <select id="todoPriority" class="form-control">
+                                <option value="low">Low Priority</option>
+                                <option value="medium" selected>Medium Priority</option>
+                                <option value="high">High Priority</option>
+                            </select>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="todoPremium">
+                                <span>Premium (+50 credits)</span>
+                            </label>
+
+                            <button type="submit" class="btn-primary">Add Todo</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Todos List -->
+                <div class="todos-section">
+                    <div class="todos-header">
+                        <h3 id="currentListTitle">All Tasks</h3>
+                        <div class="todos-actions">
+                            <button class="btn-filter" id="showCompleted" title="Show completed">✓</button>
+                            <button class="btn-filter" id="showPending" title="Show pending">○</button>
+                        </div>
+                    </div>
+
+                    <div class="todos-container" id="todosContainer">
+                        <div class="empty-state">
+                            <p>📭 No tasks yet. Create one to get started!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction Info Panel -->
+                <div class="transaction-info">
+                    <h4>Transaction Log</h4>
+                    <div class="transaction-list" id="transactionLog">
+                        <p class="empty-log">Transactions will appear here...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Modal - Add List -->
+        <div id="addListModal" class="modal">
+            <div class="modal-content">
+                <h3>Create New List</h3>
+                <input type="text" id="newListName" placeholder="List name" class="modal-input">
+                <div class="color-picker">
+                    <label>Color:</label>
+                    <div class="color-options">
+                        <div class="color-option" data-color="#FF6B6B"></div>
+                        <div class="color-option" data-color="#4ECDC4"></div>
+                        <div class="color-option" data-color="#FFE66D"></div>
+                        <div class="color-option" data-color="#95E1D3"></div>
+                        <div class="color-option" data-color="#F38181"></div>
+                    </div>
+                </div>
+                <div class="modal-buttons">
+                    <button class="btn-secondary" onclick="closeModal('addListModal')">Cancel</button>
+                    <button class="btn-primary" id="createListBtn">Create</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal - Todo Details -->
+        <div id="todoDetailsModal" class="modal">
+            <div class="modal-content">
+                <span class="modal-close" onclick="closeModal('todoDetailsModal')">&times;</span>
+                <h3 id="detailsTitle">Todo Details</h3>
+
+                <div class="details-section">
+                    <p><strong>Description:</strong> <span id="detailsDescription">N/A</span></p>
+                    <p><strong>Priority:</strong> <span id="detailsPriority">Medium</span></p>
+                    <p><strong>Status:</strong> <span id="detailsStatus">Pending</span></p>
+                    <p><strong>Created:</strong> <span id="detailsCreated">N/A</span></p>
+                    <p><strong>Premium:</strong> <span id="detailsPremium">No</span></p>
+                </div>
+
+                <div class="modal-buttons">
+                    <button class="btn-danger" id="deleteTodoBtn">Delete</button>
+                    <button class="btn-secondary" onclick="closeModal('todoDetailsModal')">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
